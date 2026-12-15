@@ -1,20 +1,49 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { AuthProvider, useAuth } from './src/context/AuthContext';
+import { PetugasTabs } from './src/navigation/PetugasTabs';
+import { LoginScreen } from './src/screens/LoginScreen';
+import { SplashScreenView } from './src/screens/SplashScreenView';
 
-export default function App() {
+function RootRouter() {
+  const { user, isRestoring } = useAuth();
+  const [splashDone, setSplashDone] = useState(false);
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
+    <View style={styles.root}>
+      {!isRestoring ? (
+        <NavigationContainer>
+          {user ? <PetugasTabs /> : <LoginScreen />}
+        </NavigationContainer>
+      ) : null}
+
+      {!splashDone ? (
+        <SplashScreenView
+          readyToExit={!isRestoring}
+          onFinish={() => setSplashDone(true)}
+        />
+      ) : null}
     </View>
   );
 }
 
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="light" />
+      <AuthProvider>
+        <RootRouter />
+      </AuthProvider>
+    </SafeAreaProvider>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
+  root: {
     flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: '#07172E',
   },
 });

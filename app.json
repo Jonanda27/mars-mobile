@@ -1,10 +1,15 @@
 {
   "expo": {
-    "name": "mars-mobile",
+    "name": "MARS Mobile",
     "slug": "mars-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/images/mars-logo-white.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#07172E"
+    },
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
@@ -20,6 +25,10 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-sqlite"
+    ]
   }
 }
