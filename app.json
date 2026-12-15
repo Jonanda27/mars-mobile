@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "MARS Mobile",
+    "name": "MARS",
     "slug": "mars-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -15,11 +15,10 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.dishubmimika.marsmobile",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -29,6 +28,11 @@
     "plugins": [
       "expo-secure-store",
       "expo-sqlite"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b52fac10-3541-4937-a5ac-d889d25637a0"
+      }
+    }
   }
 }

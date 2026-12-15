@@ -5,6 +5,7 @@ import {
   ImageBackground,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -26,6 +27,7 @@ export function LoginScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const usernameInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const passwordInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const handleSubmit = async () => {
@@ -57,7 +59,7 @@ export function LoginScreen() {
       >
         <ScrollView
           contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
+          keyboardShouldPersistTaps="always"
           bounces={false}
           showsVerticalScrollIndicator={false}
         >
@@ -118,7 +120,8 @@ export function LoginScreen() {
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>Username</Text>
-                <View
+                <Pressable
+                  onPress={() => usernameInputRef.current?.focus()}
                   style={[
                     styles.inputWrap,
                     focusedField === 'username' && styles.inputWrapFocused,
@@ -130,9 +133,11 @@ export function LoginScreen() {
                     color={focusedField === 'username' ? COLORS.primary : COLORS.textMuted}
                   />
                   <TextInput
+                    ref={usernameInputRef}
                     style={styles.input}
                     placeholder="Contoh: petugas_budi"
                     placeholderTextColor="#94A3B8"
+                    underlineColorAndroid="transparent"
                     autoCapitalize="none"
                     autoCorrect={false}
                     autoComplete="username"
@@ -156,12 +161,13 @@ export function LoginScreen() {
                       <Ionicons name="close-circle" size={18} color="#94A3B8" />
                     </TouchableOpacity>
                   ) : null}
-                </View>
+                </Pressable>
               </View>
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>Password</Text>
-                <View
+                <Pressable
+                  onPress={() => passwordInputRef.current?.focus()}
                   style={[
                     styles.inputWrap,
                     focusedField === 'password' && styles.inputWrapFocused,
@@ -177,6 +183,7 @@ export function LoginScreen() {
                     style={styles.input}
                     placeholder="Masukkan password"
                     placeholderTextColor="#94A3B8"
+                    underlineColorAndroid="transparent"
                     secureTextEntry={!showPassword}
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -203,7 +210,7 @@ export function LoginScreen() {
                       color={COLORS.textMuted}
                     />
                   </TouchableOpacity>
-                </View>
+                </Pressable>
               </View>
 
               <TouchableOpacity
@@ -397,7 +404,8 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    paddingVertical: 13,
+    minHeight: 46,
+    paddingVertical: 11,
     fontSize: 15,
     color: COLORS.text,
   },
