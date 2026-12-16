@@ -62,8 +62,9 @@ function CustomPetugasTabBar({ state, descriptors, navigation }: BottomTabBarPro
   const bottomPad = Math.max(insets.bottom, Platform.OS === 'ios' ? 12 : 8);
 
   return (
-    <View style={[styles.barOuter, { paddingBottom: bottomPad }]}>
-      <View style={styles.barInner}>
+    <View style={styles.barBackdrop}>
+      <View style={[styles.barOuter, { paddingBottom: bottomPad }]}>
+        <View style={styles.barInner}>
         {state.routes.map((route, index) => {
           const routeName = route.name as keyof PetugasTabParamList;
           const isFocused = state.index === index;
@@ -162,6 +163,7 @@ function CustomPetugasTabBar({ state, descriptors, navigation }: BottomTabBarPro
         })}
       </View>
     </View>
+    </View>
   );
 }
 
@@ -182,6 +184,9 @@ export function PetugasTabs() {
 }
 
 const styles = StyleSheet.create({
+  barBackdrop: {
+    backgroundColor: COLORS.bg,
+  },
   barOuter: {
     backgroundColor: COLORS.surface,
     borderTopLeftRadius: 22,

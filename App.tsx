@@ -13,7 +13,7 @@ function RootRouter() {
   const [splashDone, setSplashDone] = useState(false);
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, splashDone && styles.rootReady]}>
       {!isRestoring ? (
         <NavigationContainer>
           {user ? <PetugasTabs /> : <LoginScreen />}
@@ -45,5 +45,8 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: '#07172E',
+  },
+  rootReady: {
+    backgroundColor: '#F8FAFC',
   },
 });
