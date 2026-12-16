@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
+import { getErrorMessage } from '../utils/errorHelper';
 
 export function LoginScreen() {
   const { login } = useAuth();
@@ -40,12 +41,10 @@ export function LoginScreen() {
     setSubmitting(true);
     try {
       await login(username, password);
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.message ||
-        err?.message ||
-        'Gagal terhubung ke server MARS. Periksa koneksi internet Anda.';
-      setErrorMessage(msg);
+    } catch (err: unknown) {
+      setErrorMessage(
+        getErrorMessage(err, 'Gagal terhubung ke server MARS. Periksa koneksi internet Anda.')
+      );
     } finally {
       setSubmitting(false);
     }

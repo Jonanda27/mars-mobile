@@ -13,15 +13,16 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { AppHeader } from '../components/AppHeader';
-import { BottomSheetModal } from '../components/BottomSheetModal';
 import { CameraCaptureModal, CapturedPhoto } from '../components/CameraCaptureModal';
-import { PhotoPickerCard } from '../components/PhotoPickerCard';
-import { SelectPickerField } from '../components/SelectPickerField';
+import { LogCheckoutModal } from '../components/log/LogCheckoutModal';
+import { LogEntryModal } from '../components/log/LogEntryModal';
 import { COLORS, getAssetLabel, getTenantLabel } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { enqueueOfflineAction } from '../services/offlineQueue';
 import { petugasService } from '../services/petugasService';
 import { AssetItem, OperationalLog, TenantItem } from '../types';
+import { getErrorMessage } from '../utils/errorHelper';
+import { appendFileToFormData } from '../utils/formDataHelper';
 
 function formatDateTimeShort(iso?: string | null): string {
   if (!iso) return '-';
@@ -72,8 +73,8 @@ export function LogScreen() {
       setAllLogs(all);
       setAssets(ast);
       setTenants(tnt);
-    } catch (err: any) {
-      Alert.alert('Gagal Memuat', err?.response?.data?.message || 'Tidak dapat memuat log operasional.');
+    } catch (err: unknown) {
+      Alert.alert('Gagal Memuat', getErrorMessage(err, 'Tidak dapat memuat log operasional.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -100,8 +101,8 @@ export function LogScreen() {
       setCheckoutTarget(null);
       Alert.alert('Berhasil', `${reg} telah Check-Out.`);
       await loadData();
-    } catch (err: any) {
-      Alert.alert('Gagal', err?.response?.data?.message || 'Gagal melakukan Check-Out.');
+    } catch (err: unknown) {
+      Alert.alert('Gagal', getErrorMessage(err, 'Gagal melakukan Check-Out.'));
     } finally {
       setCheckingOut(false);
     }
@@ -141,11 +142,11 @@ export function LogScreen() {
         fd.append('parking_location', parkingLocation.trim() || 'Apron');
         fd.append('entry_time', new Date().toISOString());
         fd.append('notes', fullNotes);
-        fd.append('log_evidence', {
+        appendFileToFormData(fd, 'log_evidence', {
           uri: photo.uri,
           name: `entry_${Date.now()}.jpg`,
           type: 'image/jpeg',
-        } as any);
+        });
         await petugasService.createLogEntry(fd);
         Alert.alert('Berhasil', 'Check-In pesawat berhasil dicatat.');
       }
@@ -157,8 +158,8 @@ export function LogScreen() {
       setSelectedAssetId(null);
       setSelectedTenantId(null);
       await loadData();
-    } catch (err: any) {
-      Alert.alert('Gagal', err?.response?.data?.message || 'Gagal mencatat Check-In.');
+    } catch (err: unknown) {
+      Alert.alert('Gagal', getErrorMessage(err, 'Gagal mencatat Check-In.'));
     } finally {
       setSubmitting(false);
     }
@@ -351,91 +352,26 @@ export function LogScreen() {
         )}
       </ScrollView>
 
-      <BottomSheetModal
+      <LogEntryModal
         visible={entryModalOpen}
-        title="Catat Check-In Manual"
-        subtitle="Kedatangan & alokasi stand fasilitas"
-        icon="airplane"
+        submitting={submitting}
+        regNumber={regNumber}
+        parkingLocation={parkingLocation}
+        notes={notes}
+        selectedTenantId={selectedTenantId}
+        selectedAssetId={selectedAssetId}
+        photo={photo}
+        tenants={tenants}
+        assets={assets}
+        onChangeRegNumber={setRegNumber}
+        onChangeParkingLocation={setParkingLocation}
+        onChangeNotes={setNotes}
+        onChangeTenantId={setSelectedTenantId}
+        onChangeAssetId={setSelectedAssetId}
+        onOpenCamera={() => setCameraOpen(true)}
+        onSubmit={handleSubmitEntry}
         onClose={() => setEntryModalOpen(false)}
-        footer={
-          <TouchableOpacity
-            style={[styles.submitBtn, submitting && { opacity: 0.7 }]}
-            onPress={handleSubmitEntry}
-            disabled={submitting}
-            activeOpacity={0.85}
-          >
-            {submitting ? (
-              <ActivityIndicator color={COLORS.white} />
-            ) : (
-              <Text style={styles.submitBtnText}>Simpan Check-In</Text>
-            )}
-          </TouchableOpacity>
-        }
-      >
-        <Text style={styles.label}>Nomor Registrasi Pesawat *</Text>
-        <TextInput
-          style={[styles.input, styles.regInput]}
-          placeholder="Contoh: PK-AVP"
-          placeholderTextColor="#94A3B8"
-          autoCapitalize="characters"
-          value={regNumber}
-          onChangeText={setRegNumber}
-        />
-
-        <SelectPickerField
-          label="Pilih Tenant / Maskapai *"
-          placeholder="Pilih tenant atau maskapai"
-          sheetTitle="Pilih Tenant / Maskapai"
-          icon="business-outline"
-          items={tenants.map((t) => ({
-            id: t.id,
-            title: getTenantLabel(t),
-          }))}
-          selectedId={selectedTenantId}
-          onSelect={setSelectedTenantId}
-        />
-
-        <SelectPickerField
-          label="Pilih Aset / Fasilitas *"
-          placeholder="Pilih fasilitas hanggar / apron"
-          sheetTitle="Pilih Aset / Fasilitas"
-          icon="location-outline"
-          items={assets.map((a) => ({
-            id: a.id,
-            title: getAssetLabel(a),
-            subtitle: [a.kode_aset || a.code, a.lokasi].filter(Boolean).join(' • ') || undefined,
-          }))}
-          selectedId={selectedAssetId}
-          onSelect={setSelectedAssetId}
-        />
-
-        <Text style={styles.label}>Stand / Lokasi Parkir</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Contoh: STAND 01 / Hanggar"
-          placeholderTextColor="#94A3B8"
-          value={parkingLocation}
-          onChangeText={setParkingLocation}
-        />
-
-        <Text style={styles.label}>Catatan Operasional</Text>
-        <TextInput
-          style={[styles.input, { minHeight: 68, textAlignVertical: 'top' }]}
-          placeholder="Catatan tambahan (opsional)"
-          placeholderTextColor="#94A3B8"
-          value={notes}
-          onChangeText={setNotes}
-          multiline
-        />
-
-        <PhotoPickerCard
-          photo={photo}
-          title="Ambil Foto Bukti + GPS *"
-          subtitle="Wajib untuk dokumentasi fisik pesawat masuk"
-          doneTitle="Foto Bukti + GPS Siap"
-          onPress={() => setCameraOpen(true)}
-        />
-      </BottomSheetModal>
+      />
 
       <CameraCaptureModal
         visible={cameraOpen}
@@ -443,39 +379,14 @@ export function LogScreen() {
         onCaptured={(p) => setPhoto(p)}
       />
 
-      <BottomSheetModal
-        visible={Boolean(checkoutTarget)}
-        title={`Check-Out ${checkoutTarget?.registration_number || ''}`}
-        subtitle={`Lokasi: ${checkoutTarget?.parking_location || 'Apron / Hanggar'}`}
-        icon="log-out-outline"
-        iconColor={COLORS.warning}
-        iconBg={COLORS.warningSoft}
+      <LogCheckoutModal
+        target={checkoutTarget}
+        checkoutNotes={checkoutNotes}
+        checkingOut={checkingOut}
+        onChangeNotes={setCheckoutNotes}
+        onConfirm={() => void handleConfirmCheckOut()}
         onClose={() => setCheckoutTarget(null)}
-        footer={
-          <TouchableOpacity
-            style={[styles.submitBtn, { backgroundColor: COLORS.warning }, checkingOut && { opacity: 0.7 }]}
-            disabled={checkingOut}
-            onPress={() => void handleConfirmCheckOut()}
-            activeOpacity={0.85}
-          >
-            {checkingOut ? (
-              <ActivityIndicator color={COLORS.white} />
-            ) : (
-              <Text style={styles.submitBtnText}>Konfirmasi Check-Out</Text>
-            )}
-          </TouchableOpacity>
-        }
-      >
-        <Text style={styles.label}>Catatan Keberangkatan (Opsional)</Text>
-        <TextInput
-          style={[styles.input, { minHeight: 80, textAlignVertical: 'top' }]}
-          placeholder="Catatan kondisi atau keberangkatan pesawat..."
-          placeholderTextColor="#94A3B8"
-          value={checkoutNotes}
-          onChangeText={setCheckoutNotes}
-          multiline
-        />
-      </BottomSheetModal>
+      />
     </View>
   );
 }

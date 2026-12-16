@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { petugasService } from '../services/petugasService';
+import { getErrorMessage } from '../utils/errorHelper';
 import { BottomSheetModal } from './BottomSheetModal';
 import { CameraCaptureModal } from './CameraCaptureModal';
 
@@ -92,8 +93,8 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
       }
       Alert.alert('Berhasil', 'Profil petugas berhasil diperbarui.');
       onClose();
-    } catch (err: any) {
-      Alert.alert('Gagal', err?.response?.data?.message || 'Gagal menyimpan profil.');
+    } catch (err: unknown) {
+      Alert.alert('Gagal', getErrorMessage(err, 'Gagal menyimpan profil.'));
     } finally {
       setSavingProfile(false);
     }
@@ -124,8 +125,8 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
       setNewPassword('');
       setConfirmPassword('');
       onClose();
-    } catch (err: any) {
-      Alert.alert('Gagal', err?.response?.data?.message || 'Gagal mengubah password.');
+    } catch (err: unknown) {
+      Alert.alert('Gagal', getErrorMessage(err, 'Gagal mengubah password.'));
     } finally {
       setSavingPassword(false);
     }

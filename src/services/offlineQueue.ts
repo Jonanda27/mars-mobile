@@ -1,6 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 import { api } from './api';
 import { OfflineSyncItem } from '../types';
+import { appendFileToFormData } from '../utils/formDataHelper';
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 let activeFlushPromise: Promise<{ synced: number; failed: number }> | null = null;
@@ -70,11 +71,11 @@ export async function flushOfflineQueue(): Promise<{ synced: number; failed: num
             if (v !== undefined && v !== null) fd.append(k, String(v));
           });
           fd.append('client_uuid', item.client_uuid);
-          fd.append('log_evidence', {
+          appendFileToFormData(fd, 'log_evidence', {
             uri: item.photo_uri,
             name: `offline_${item.id}.jpg`,
             type: 'image/jpeg',
-          } as any);
+          });
           await api.request({
             url: item.endpoint,
             method: item.method,

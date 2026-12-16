@@ -19,6 +19,7 @@ import { WhatsAppModal } from '../components/WhatsAppModal';
 import { COLORS, getAssetLabel, getTenantLabel } from '../constants/theme';
 import { petugasService } from '../services/petugasService';
 import { ExtensionRequestItem, FlightSchedule } from '../types';
+import { getErrorMessage } from '../utils/errorHelper';
 
 function getScheduleTone(status?: string) {
   if (status === 'Disetujui') {
@@ -62,8 +63,8 @@ export function VerifikasiScreen() {
       ]);
       setSchedules(schedData);
       setExtensions(extData);
-    } catch (err: any) {
-      Alert.alert('Gagal Memuat', err?.response?.data?.message || 'Tidak dapat memuat data.');
+    } catch (err: unknown) {
+      Alert.alert('Gagal Memuat', getErrorMessage(err, 'Tidak dapat memuat data.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -97,8 +98,8 @@ export function VerifikasiScreen() {
       setVerifyTarget(null);
       Alert.alert('Berhasil', `Jadwal #${item.id} telah ${status.toLowerCase()}.`);
       await loadData();
-    } catch (err: any) {
-      Alert.alert('Gagal', err?.response?.data?.message || 'Gagal memverifikasi jadwal.');
+    } catch (err: unknown) {
+      Alert.alert('Gagal', getErrorMessage(err, 'Gagal memverifikasi jadwal.'));
     } finally {
       setBusyId(null);
     }
@@ -112,8 +113,8 @@ export function VerifikasiScreen() {
       });
       Alert.alert('Check-In Berhasil', 'Armada berhasil dicatat masuk fasilitas.');
       await loadData();
-    } catch (err: any) {
-      Alert.alert('Gagal Check-In', err?.response?.data?.message || 'Gagal melakukan check-in.');
+    } catch (err: unknown) {
+      Alert.alert('Gagal Check-In', getErrorMessage(err, 'Gagal melakukan check-in.'));
     } finally {
       setBusyId(null);
     }
@@ -153,8 +154,8 @@ export function VerifikasiScreen() {
       await petugasService.reviewExtension(id, action);
       Alert.alert('Berhasil', `Permohonan perpanjangan #${id} diproses.`);
       await loadData();
-    } catch (err: any) {
-      Alert.alert('Gagal', err?.response?.data?.message || 'Gagal memproses perpanjangan.');
+    } catch (err: unknown) {
+      Alert.alert('Gagal', getErrorMessage(err, 'Gagal memproses perpanjangan.'));
     } finally {
       setBusyId(null);
     }

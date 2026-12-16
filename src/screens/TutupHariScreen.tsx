@@ -14,13 +14,15 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { AppHeader } from '../components/AppHeader';
-import { BottomSheetModal } from '../components/BottomSheetModal';
 import { CameraCaptureModal, CapturedPhoto } from '../components/CameraCaptureModal';
 import { PhotoPickerCard } from '../components/PhotoPickerCard';
-import { SelectPickerField } from '../components/SelectPickerField';
+import { ManualAircraftModal } from '../components/tutupHari/ManualAircraftModal';
+import { OvernightReportDetailModal } from '../components/tutupHari/OvernightReportDetailModal';
 import { COLORS, getAssetLabel, getTenantLabel } from '../constants/theme';
 import { petugasService } from '../services/petugasService';
 import { AssetItem, OvernightDraftItem, OvernightReport, TenantItem } from '../types';
+import { getErrorMessage } from '../utils/errorHelper';
+import { appendFileToFormData } from '../utils/formDataHelper';
 
 export function TutupHariScreen() {
   const [activeTab, setActiveTab] = useState<'form' | 'riwayat'>('form');
@@ -61,8 +63,8 @@ export function TutupHariScreen() {
       setReports(repData);
       setAssets(assetData);
       setTenants(tenantData);
-    } catch (err: any) {
-      Alert.alert('Gagal Memuat', err?.response?.data?.message || 'Gagal memuat data tutup hari.');
+    } catch (err: unknown) {
+      Alert.alert('Gagal Memuat', getErrorMessage(err, 'Gagal memuat data tutup hari.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -130,21 +132,21 @@ export function TutupHariScreen() {
       fd.append('report_date', new Date().toISOString().slice(0, 10));
       fd.append('general_notes', notes.trim());
       if (generalPhoto) {
-        fd.append('general_photo', {
+        appendFileToFormData(fd, 'general_photo', {
           uri: generalPhoto.uri,
           name: `general_hanggar_${Date.now()}.jpg`,
           type: 'image/jpeg',
-        } as any);
+        });
       }
       const itemsPayload = roster.map((item, idx) => {
         const key = getItemKey(item, idx);
         const p = photos[key];
         if (p) {
-          fd.append(`photo_${idx}`, {
+          appendFileToFormData(fd, `photo_${idx}`, {
             uri: p.uri,
             name: `ron_${idx}_${Date.now()}.jpg`,
             type: 'image/jpeg',
-          } as any);
+          });
         }
         return {
           operational_log_id: item.operational_log_id ?? item.log_id ?? null,
@@ -165,8 +167,8 @@ export function TutupHariScreen() {
       setGeneralPhoto(null);
       await loadData();
       setActiveTab('riwayat');
-    } catch (err: any) {
-      Alert.alert('Gagal Mengirim', err?.response?.data?.message || 'Gagal mengirim laporan tutup hari.');
+    } catch (err: unknown) {
+      Alert.alert('Gagal Mengirim', getErrorMessage(err, 'Gagal mengirim laporan tutup hari.'));
     } finally {
       setSubmitting(false);
     }
@@ -463,139 +465,28 @@ export function TutupHariScreen() {
         onCaptured={(p) => setGeneralPhoto(p)}
       />
 
-      <BottomSheetModal
+      <ManualAircraftModal
         visible={manualModalOpen}
-        title="Tambah Pesawat Menginap"
-        subtitle="Pesawat transit atau insidentil luar jadwal"
-        icon="airplane"
+        assets={assets}
+        tenants={tenants}
+        manualReg={manualReg}
+        manualLocation={manualLocation}
+        manualAssetId={manualAssetId}
+        manualTenantId={manualTenantId}
+        manualPhoto={manualPhoto}
+        onChangeReg={setManualReg}
+        onChangeLocation={setManualLocation}
+        onChangeAssetId={setManualAssetId}
+        onChangeTenantId={setManualTenantId}
+        onOpenCamera={() => setManualCameraOpen(true)}
+        onSubmit={handleAddManualAircraft}
         onClose={() => setManualModalOpen(false)}
-        footer={
-          <TouchableOpacity style={styles.submitBtn} onPress={handleAddManualAircraft} activeOpacity={0.85}>
-            <Text style={styles.submitText}>Tambahkan ke Daftar Menginap</Text>
-          </TouchableOpacity>
-        }
-      >
-        <Text style={styles.label}>Nomor Registrasi Pesawat *</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Contoh: PK-GCA"
-          placeholderTextColor="#94A3B8"
-          autoCapitalize="characters"
-          value={manualReg}
-          onChangeText={setManualReg}
-        />
+      />
 
-        <Text style={styles.label}>Lokasi Stand / Hanggar</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Contoh: Apron Utara / Hanggar A"
-          placeholderTextColor="#94A3B8"
-          value={manualLocation}
-          onChangeText={setManualLocation}
-        />
-
-        <SelectPickerField
-          label="Fasilitas (Opsional)"
-          placeholder="Pilih fasilitas hanggar / apron"
-          sheetTitle="Pilih Fasilitas"
-          icon="location-outline"
-          items={assets.map((a) => ({
-            id: a.id,
-            title: getAssetLabel(a),
-            subtitle: [a.kode_aset || a.code, a.lokasi].filter(Boolean).join(' • ') || undefined,
-          }))}
-          selectedId={manualAssetId}
-          allowClear
-          onSelect={setManualAssetId}
-        />
-
-        <SelectPickerField
-          label="Maskapai / Tenant (Opsional)"
-          placeholder="Pilih maskapai atau tenant"
-          sheetTitle="Pilih Maskapai / Tenant"
-          icon="business-outline"
-          items={tenants.map((t) => ({
-            id: t.id,
-            title: getTenantLabel(t),
-          }))}
-          selectedId={manualTenantId}
-          allowClear
-          onSelect={setManualTenantId}
-        />
-
-        <PhotoPickerCard
-          photo={manualPhoto}
-          title="Ambil Foto Bukti Fisik *"
-          subtitle="Dokumentasi pesawat menginap manual"
-          doneTitle="Foto Bukti Fisik Siap"
-          onPress={() => setManualCameraOpen(true)}
-        />
-      </BottomSheetModal>
-
-      <BottomSheetModal
-        visible={Boolean(selectedReport)}
-        title="Detail Laporan Tutup Hari"
-        subtitle={`Ref #${selectedReport?.id ?? '-'} • ${
-          selectedReport?.report_date
-            ? new Date(selectedReport.report_date).toLocaleDateString('id-ID', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })
-            : '-'
-        }`}
-        icon="document-text"
+      <OvernightReportDetailModal
+        report={selectedReport}
         onClose={() => setSelectedReport(null)}
-      >
-        <View style={styles.detailGrid}>
-          <View style={styles.detailBox}>
-            <Text style={styles.detailLabel}>Petugas Pelapor</Text>
-            <Text style={styles.detailVal}>
-              {selectedReport?.officer?.nama_lengkap ||
-                selectedReport?.officer?.username ||
-                'Petugas'}
-            </Text>
-          </View>
-          <View style={styles.detailBox}>
-            <Text style={styles.detailLabel}>Total Armada</Text>
-            <Text style={styles.detailVal}>
-              {selectedReport?.total_aircraft_staying ??
-                selectedReport?.total_aircraft ??
-                selectedReport?.items?.length ??
-                0}{' '}
-              Pesawat
-            </Text>
-          </View>
-        </View>
-
-        {selectedReport?.general_notes || selectedReport?.notes ? (
-          <View style={styles.notesBox}>
-            <Text style={styles.detailLabel}>Catatan Shift</Text>
-            <Text style={styles.notesText}>
-              {selectedReport.general_notes || selectedReport.notes}
-            </Text>
-          </View>
-        ) : null}
-
-        <Text style={[styles.label, { marginTop: 12 }]}>
-          Rincian Armada Menginap ({selectedReport?.items?.length || 0})
-        </Text>
-        {!selectedReport?.items || selectedReport.items.length === 0 ? (
-          <Text style={styles.subText}>Tidak ada rincian armada.</Text>
-        ) : (
-          selectedReport.items.map((item, idx) => (
-            <View key={item.id ?? idx} style={styles.rosterRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.regText}>{item.registration_number || '-'}</Text>
-                <Text style={styles.subText}>
-                  {item.tenant?.nama_perusahaan || item.tenant_name || '-'} •{' '}
-                  {item.parking_location || '-'}
-                </Text>
-              </View>
-            </View>
-          ))
-        )}
-      </BottomSheetModal>
+      />
     </View>
   );
 }

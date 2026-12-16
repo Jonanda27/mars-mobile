@@ -22,6 +22,8 @@ import { useAuth } from '../context/AuthContext';
 import { enqueueOfflineAction } from '../services/offlineQueue';
 import { petugasService } from '../services/petugasService';
 import { AssetItem } from '../types';
+import { getErrorMessage } from '../utils/errorHelper';
+import { appendFileToFormData } from '../utils/formDataHelper';
 
 const QUICK_REASONS = ['Kendala Teknis', 'Cuaca Buruk', 'Darurat Medis', 'Bahan Bakar Minimum'];
 
@@ -99,11 +101,11 @@ export function DaruratScreen() {
         fd.append('parking_location', parkingLocation.trim() || 'Apron Darurat');
         fd.append('emergency_reason', fullReason);
         if (photo) {
-          fd.append('log_evidence', {
+          appendFileToFormData(fd, 'log_evidence', {
             uri: photo.uri,
             name: `emergency_${Date.now()}.jpg`,
             type: 'image/jpeg',
-          } as any);
+          });
         }
         await petugasService.emergencyCheckin(fd);
         Alert.alert('Tercatat', 'Pendaratan darurat berhasil dicatat dan diteruskan ke Dinas.');
@@ -116,8 +118,8 @@ export function DaruratScreen() {
       setParkingLocation('');
       setReason('');
       setPhoto(null);
-    } catch (err: any) {
-      Alert.alert('Gagal', err?.response?.data?.message || 'Gagal mencatat pendaratan darurat.');
+    } catch (err: unknown) {
+      Alert.alert('Gagal', getErrorMessage(err, 'Gagal mencatat pendaratan darurat.'));
     } finally {
       setSubmitting(false);
     }

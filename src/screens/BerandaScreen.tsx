@@ -19,6 +19,7 @@ import { useAuth } from '../context/AuthContext';
 import { PetugasTabParamList } from '../navigation/PetugasTabs';
 import { petugasService } from '../services/petugasService';
 import { FlightSchedule, OperationalLog } from '../types';
+import { getErrorMessage } from '../utils/errorHelper';
 
 type FeedTab = 'active' | 'expected';
 
@@ -62,8 +63,8 @@ export function BerandaScreen() {
       ]);
       setActiveLogs(logsData);
       setExpectedToday(todayData);
-    } catch (err: any) {
-      setErrorMsg(err?.response?.data?.message || 'Gagal memuat ringkasan dari server.');
+    } catch (err: unknown) {
+      setErrorMsg(getErrorMessage(err, 'Gagal memuat ringkasan dari server.'));
     } finally {
       setLoading(false);
       setRefreshing(false);

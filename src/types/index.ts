@@ -89,7 +89,7 @@ export interface ExtensionRequestItem {
   nomor_pengajuan?: string;
   application_number?: string;
   status: string;
-  specific_needs?: string | Record<string, any>;
+  specific_needs?: string | Record<string, unknown>;
   tenants?: TenantItem;
   assets?: AssetItem;
 }

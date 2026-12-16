@@ -10,8 +10,18 @@ import {
   TenantItem,
 } from '../types';
 
-function unwrap<T>(res: any): T {
-  return (res?.data?.data ?? res?.data) as T;
+interface OvernightDraftResponse {
+  candidate_roster?: OvernightDraftItem[];
+  roster?: OvernightDraftItem[];
+  is_already_submitted?: boolean;
+}
+
+function unwrap<T>(res: { data?: { data?: T } | T }): T {
+  const body = res?.data;
+  if (body && typeof body === 'object' && 'data' in body && body.data !== undefined) {
+    return body.data as T;
+  }
+  return body as T;
 }
 
 export const petugasService = {
@@ -95,7 +105,7 @@ export const petugasService = {
     isAlreadySubmitted: boolean;
   }> {
     const res = await api.get('/overnight-reports/draft-today');
-    const data = unwrap<any>(res);
+    const data = unwrap<OvernightDraftItem[] | OvernightDraftResponse>(res);
     if (Array.isArray(data)) {
       return { roster: data, isAlreadySubmitted: false };
     }
